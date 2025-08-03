@@ -1,0 +1,582 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Blockbusters</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Arial', sans-serif;
+            background: linear-gradient(135deg, #1e3c72, #2a5298);
+            color: white;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 20px;
+        }
+
+        .header {
+            text-align: center;
+            margin-bottom: 30px;
+        }
+
+        .title {
+            font-size: 3rem;
+            font-weight: bold;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.5);
+            margin-bottom: 10px;
+            color: #FFD700;
+        }
+
+        .game-info {
+            display: flex;
+            justify-content: space-between;
+            width: 100%;
+            max-width: 800px;
+            margin-bottom: 20px;
+            font-size: 1.2rem;
+        }
+
+        .team {
+            padding: 10px 20px;
+            border-radius: 10px;
+            font-weight: bold;
+        }
+
+        .team-blue {
+            background: rgba(0, 100, 255, 0.8);
+        }
+
+        .team-white {
+            background: rgba(255, 255, 255, 0.2);
+            border: 2px solid white;
+        }
+
+        .active-team {
+            box-shadow: 0 0 20px rgba(255, 215, 0, 0.8);
+            transform: scale(1.05);
+        }
+
+        .game-board {
+            display: grid;
+            grid-template-columns: repeat(5, 1fr);
+            gap: 8px;
+            max-width: 600px;
+            margin-bottom: 30px;
+            padding: 20px;
+            background: rgba(0,0,0,0.3);
+            border-radius: 20px;
+        }
+
+        .hex {
+            width: 80px;
+            height: 80px;
+            background: #4a4a4a;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.8rem;
+            font-weight: bold;
+            cursor: pointer;
+            border-radius: 15px;
+            transition: all 0.3s ease;
+            border: 3px solid #666;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .hex:hover:not(.used) {
+            transform: scale(1.1);
+            box-shadow: 0 0 15px rgba(255, 215, 0, 0.6);
+        }
+
+        .hex.blue {
+            background: linear-gradient(135deg, #0066ff, #0044cc);
+            border-color: #0066ff;
+            color: white;
+        }
+
+        .hex.white {
+            background: linear-gradient(135deg, #ffffff, #e0e0e0);
+            border-color: #ffffff;
+            color: #333;
+        }
+
+        .hex.used {
+            cursor: not-allowed;
+            opacity: 0.7;
+            transform: scale(0.95);
+        }
+
+        .hex.available {
+            animation: glow 2s infinite alternate;
+        }
+
+        @keyframes glow {
+            from { box-shadow: 0 0 10px rgba(255, 215, 0, 0.5); }
+            to { box-shadow: 0 0 20px rgba(255, 215, 0, 1); }
+        }
+
+        .question-area {
+            background: rgba(0,0,0,0.6);
+            padding: 30px;
+            border-radius: 15px;
+            max-width: 800px;
+            width: 100%;
+            min-height: 200px;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            text-align: center;
+            margin-bottom: 20px;
+        }
+
+        .question {
+            font-size: 1.4rem;
+            line-height: 1.6;
+            margin-bottom: 20px;
+        }
+
+        .selected-letter {
+            font-size: 2rem;
+            color: #FFD700;
+            font-weight: bold;
+            margin-bottom: 15px;
+        }
+
+        .answer-area {
+            display: flex;
+            gap: 10px;
+            align-items: center;
+            flex-wrap: wrap;
+            justify-content: center;
+        }
+
+        .answer-input {
+            padding: 12px 20px;
+            font-size: 1.1rem;
+            border: none;
+            border-radius: 8px;
+            background: rgba(255,255,255,0.9);
+            color: #333;
+            min-width: 200px;
+        }
+
+        .btn {
+            padding: 12px 24px;
+            border: none;
+            border-radius: 8px;
+            font-size: 1.1rem;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .btn-submit {
+            background: #28a745;
+            color: white;
+        }
+
+        .btn-submit:hover {
+            background: #218838;
+            transform: translateY(-2px);
+        }
+
+        .btn-skip {
+            background: #ffc107;
+            color: #333;
+        }
+
+        .btn-skip:hover {
+            background: #e0a800;
+            transform: translateY(-2px);
+        }
+
+        .btn-new-game {
+            background: #dc3545;
+            color: white;
+            margin-top: 20px;
+        }
+
+        .btn-new-game:hover {
+            background: #c82333;
+            transform: translateY(-2px);
+        }
+
+        .message {
+            font-size: 1.2rem;
+            margin-bottom: 15px;
+            padding: 10px;
+            border-radius: 8px;
+            min-height: 40px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .message.correct {
+            background: rgba(40, 167, 69, 0.8);
+        }
+
+        .message.incorrect {
+            background: rgba(220, 53, 69, 0.8);
+        }
+
+        .winner-announcement {
+            font-size: 2.5rem;
+            color: #FFD700;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.8);
+            animation: celebration 1s ease-in-out infinite alternate;
+        }
+
+        @keyframes celebration {
+            from { transform: scale(1); }
+            to { transform: scale(1.05); }
+        }
+
+        .path-visualization {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 1;
+        }
+
+        @media (max-width: 768px) {
+            .title { font-size: 2rem; }
+            .game-board { 
+                grid-template-columns: repeat(5, 1fr);
+                gap: 4px;
+                padding: 10px;
+            }
+            .hex { 
+                width: 60px; 
+                height: 60px; 
+                font-size: 1.4rem; 
+            }
+            .game-info { 
+                flex-direction: column; 
+                gap: 10px; 
+                text-align: center; 
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <h1 class="title">BLOCKBUSTERS</h1>
+    </div>
+
+    <div class="game-info">
+        <div class="team team-blue" id="team-blue">Blue Team: <span id="blue-score">0</span></div>
+        <div class="team team-white" id="team-white">White Team: <span id="white-score">0</span></div>
+    </div>
+
+    <div class="game-board" id="game-board">
+        <!-- Hexagons will be generated by JavaScript -->
+    </div>
+
+    <div class="question-area">
+        <div class="message" id="message">Blue team starts! Click a hexagon to begin.</div>
+        <div class="selected-letter" id="selected-letter"></div>
+        <div class="question" id="question"></div>
+        <div class="answer-area" id="answer-area" style="display: none;">
+            <input type="text" class="answer-input" id="answer-input" placeholder="Enter your answer...">
+            <button class="btn btn-submit" onclick="submitAnswer()">Submit</button>
+            <button class="btn btn-skip" onclick="skipQuestion()">Skip</button>
+        </div>
+    </div>
+
+    <button class="btn btn-new-game" onclick="newGame()">New Game</button>
+
+    <script>
+        // Game state
+        let currentTeam = 'blue';
+        let gameBoard = [];
+        let selectedHex = null;
+        let gameWon = false;
+        let blueScore = 0;
+        let whiteScore = 0;
+
+        // Board layout (5x4 grid with letters)
+        const letters = [
+            ['A', 'B', 'C', 'D', 'E'],
+            ['F', 'G', 'H', 'I', 'J'],
+            ['K', 'L', 'M', 'N', 'O'],
+            ['P', 'Q', 'R', 'S', 'T']
+        ];
+
+        // Sample questions for each letter
+        const questions = {
+            'A': { q: "What fruit is associated with keeping doctors away?", a: "apple" },
+            'B': { q: "What insect makes honey?", a: "bee" },
+            'C': { q: "What animal is known as man's best friend?", a: "cat" },
+            'D': { q: "What animal barks?", a: "dog" },
+            'E': { q: "What bird lays large eggs and cannot fly?", a: "emu" },
+            'F': { q: "What swimming animal has fins?", a: "fish" },
+            'G': { q: "What precious metal is yellow?", a: "gold" },
+            'H': { q: "What animal gallops and neighs?", a: "horse" },
+            'I': { q: "What frozen water can you skate on?", a: "ice" },
+            'J': { q: "What do you call a person who tells funny stories?", a: "joker" },
+            'K': { q: "What Australian animal hops?", a: "kangaroo" },
+            'L': { q: "What big cat has a mane?", a: "lion" },
+            'M': { q: "What celestial body do we see at night?", a: "moon" },
+            'N': { q: "What do we call the evening meal?", a: "night" },
+            'O': { q: "What large sea creature has eight arms?", a: "octopus" },
+            'P': { q: "What black and white bear eats bamboo?", a: "panda" },
+            'Q': { q: "What royal person wears a crown?", a: "queen" },
+            'R': { q: "What color do you get when you mix red and white?", a: "red" },
+            'S': { q: "What bright star do we see during the day?", a: "sun" },
+            'T': { q: "What animal has a trunk?", a: "tiger" }
+        };
+
+        // Initialize game
+        function initGame() {
+            const board = document.getElementById('game-board');
+            board.innerHTML = '';
+            gameBoard = [];
+            
+            for (let row = 0; row < 4; row++) {
+                gameBoard[row] = [];
+                for (let col = 0; col < 5; col++) {
+                    const hex = document.createElement('div');
+                    hex.className = 'hex';
+                    hex.textContent = letters[row][col];
+                    hex.onclick = () => selectHex(row, col);
+                    hex.id = `hex-${row}-${col}`;
+                    board.appendChild(hex);
+                    
+                    gameBoard[row][col] = {
+                        letter: letters[row][col],
+                        owner: null,
+                        used: false,
+                        element: hex
+                    };
+                }
+            }
+            
+            updateAvailableHexes();
+            updateTeamDisplay();
+        }
+
+        function selectHex(row, col) {
+            if (gameWon) return;
+            
+            const hex = gameBoard[row][col];
+            if (hex.used) return;
+            
+            selectedHex = { row, col };
+            const letter = hex.letter;
+            
+            document.getElementById('selected-letter').textContent = `Letter: ${letter}`;
+            document.getElementById('question').textContent = questions[letter].q;
+            document.getElementById('answer-area').style.display = 'flex';
+            document.getElementById('answer-input').focus();
+            document.getElementById('message').textContent = `${currentTeam.charAt(0).toUpperCase() + currentTeam.slice(1)} team: Answer begins with "${letter}"`;
+            document.getElementById('message').className = 'message';
+        }
+
+        function submitAnswer() {
+            if (!selectedHex) return;
+            
+            const answer = document.getElementById('answer-input').value.trim().toLowerCase();
+            const letter = gameBoard[selectedHex.row][selectedHex.col].letter;
+            const correctAnswer = questions[letter].a.toLowerCase();
+            
+            if (answer === correctAnswer) {
+                // Correct answer
+                gameBoard[selectedHex.row][selectedHex.col].owner = currentTeam;
+                gameBoard[selectedHex.row][selectedHex.col].used = true;
+                
+                const hexElement = gameBoard[selectedHex.row][selectedHex.col].element;
+                hexElement.classList.add(currentTeam, 'used');
+                
+                document.getElementById('message').textContent = `Correct! "${answer}" - ${currentTeam} team gets the hexagon! Choose another hexagon.`;
+                document.getElementById('message').className = 'message correct';
+                
+                // Update score
+                if (currentTeam === 'blue') {
+                    blueScore++;
+                } else {
+                    whiteScore++;
+                }
+                updateScores();
+                
+                // Check for win
+                if (checkWin()) {
+                    announceWinner();
+                    return;
+                }
+                
+                // Same team continues - no team switch on correct answer
+            } else {
+                // Incorrect answer
+                const otherTeam = currentTeam === 'blue' ? 'white' : 'blue';
+                document.getElementById('message').textContent = `Incorrect! The answer was "${questions[letter].a}" - Turn passes to ${otherTeam} team.`;
+                document.getElementById('message').className = 'message incorrect';
+                switchTeam();
+            }
+            
+            clearQuestion();
+            updateAvailableHexes();
+            updateTeamDisplay();
+        }
+
+        function skipQuestion() {
+            const otherTeam = currentTeam === 'blue' ? 'white' : 'blue';
+            document.getElementById('message').textContent = `Question skipped - Turn passes to ${otherTeam} team.`;
+            document.getElementById('message').className = 'message';
+            switchTeam();
+            clearQuestion();
+            updateAvailableHexes();
+            updateTeamDisplay();
+        }
+
+        function switchTeam() {
+            currentTeam = currentTeam === 'blue' ? 'white' : 'blue';
+        }
+
+        function clearQuestion() {
+            document.getElementById('selected-letter').textContent = '';
+            document.getElementById('question').textContent = '';
+            document.getElementById('answer-area').style.display = 'none';
+            document.getElementById('answer-input').value = '';
+            selectedHex = null;
+        }
+
+        function updateAvailableHexes() {
+            // Remove all available classes
+            document.querySelectorAll('.hex').forEach(hex => {
+                hex.classList.remove('available');
+            });
+            
+            if (gameWon) return;
+            
+            // Add available class to unused hexes
+            for (let row = 0; row < 4; row++) {
+                for (let col = 0; col < 5; col++) {
+                    if (!gameBoard[row][col].used) {
+                        gameBoard[row][col].element.classList.add('available');
+                    }
+                }
+            }
+        }
+
+        function updateTeamDisplay() {
+            document.getElementById('team-blue').classList.toggle('active-team', currentTeam === 'blue');
+            document.getElementById('team-white').classList.toggle('active-team', currentTeam === 'white');
+        }
+
+        function updateScores() {
+            document.getElementById('blue-score').textContent = blueScore;
+            document.getElementById('white-score').textContent = whiteScore;
+        }
+
+        function checkWin() {
+            // Blue wins by connecting left to right
+            if (hasPath('blue', 'horizontal')) return true;
+            
+            // White wins by connecting top to bottom
+            if (hasPath('white', 'vertical')) return true;
+            
+            return false;
+        }
+
+        function hasPath(team, direction) {
+            const visited = Array(4).fill().map(() => Array(5).fill(false));
+            
+            if (direction === 'horizontal') {
+                // Check all left edge hexes for blue team
+                for (let row = 0; row < 4; row++) {
+                    if (gameBoard[row][0].owner === team && !visited[row][0]) {
+                        if (dfs(row, 0, team, visited, direction)) {
+                            return true;
+                        }
+                    }
+                }
+            } else {
+                // Check all top edge hexes for white team
+                for (let col = 0; col < 5; col++) {
+                    if (gameBoard[0][col].owner === team && !visited[0][col]) {
+                        if (dfs(0, col, team, visited, direction)) {
+                            return true;
+                        }
+                    }
+                }
+            }
+            
+            return false;
+        }
+
+        function dfs(row, col, team, visited, direction) {
+            if (row < 0 || row >= 4 || col < 0 || col >= 5) return false;
+            if (visited[row][col] || gameBoard[row][col].owner !== team) return false;
+            
+            visited[row][col] = true;
+            
+            // Check if we've reached the target edge
+            if (direction === 'horizontal' && col === 4) return true;
+            if (direction === 'vertical' && row === 3) return true;
+            
+            // Check all adjacent hexes
+            const directions = [[-1,0], [1,0], [0,-1], [0,1], [-1,-1], [-1,1], [1,-1], [1,1]];
+            for (let [dr, dc] of directions) {
+                if (dfs(row + dr, col + dc, team, visited, direction)) {
+                    return true;
+                }
+            }
+            
+            return false;
+        }
+
+        function announceWinner() {
+            gameWon = true;
+            const winningTeam = currentTeam.charAt(0).toUpperCase() + currentTeam.slice(1);
+            document.getElementById('message').innerHTML = `<div class="winner-announcement">🎉 ${winningTeam} Team Wins! 🎉</div>`;
+            document.getElementById('message').className = 'message correct';
+            clearQuestion();
+            
+            // Disable all hexes
+            document.querySelectorAll('.hex').forEach(hex => {
+                hex.classList.remove('available');
+                hex.onclick = null;
+            });
+        }
+
+        function newGame() {
+            currentTeam = 'blue';
+            gameWon = false;
+            blueScore = 0;
+            whiteScore = 0;
+            selectedHex = null;
+            
+            document.getElementById('message').textContent = 'Blue team starts! Click a hexagon to begin.';
+            document.getElementById('message').className = 'message';
+            
+            clearQuestion();
+            initGame();
+            updateScores();
+        }
+
+        // Handle Enter key in answer input
+        document.getElementById('answer-input').addEventListener('keypress', function(e) {
+            if (e.key === 'Enter') {
+                submitAnswer();
+            }
+        });
+
+        // Initialize the game when page loads
+        initGame();
+    </script>
+</body>
+</html>
